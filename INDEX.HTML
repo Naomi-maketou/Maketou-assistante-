@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 Assistant Maketou</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+        .container {
+            max-width: 450px;
+            width: 100%;
+            background: white;
+            border-radius: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            height: 700px;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .header h1 { font-size: 1.5em; }
+        .header p { opacity: 0.9; font-size: 0.9em; }
+        .chat {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background: #f7f7f7;
+        }
+        .message {
+            margin: 8px 0;
+            padding: 10px 14px;
+            border-radius: 15px;
+            max-width: 85%;
+            word-wrap: break-word;
+            animation: slideIn 0.3s ease;
+            font-size: 0.95em;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .user-message {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+            border-bottom-right-radius: 5px;
+        }
+        .agent-message {
+            background: white;
+            border: 1px solid #e0e0e0;
+            color: #333;
+            border-bottom-left-radius: 5px;
+            white-space: pre-wrap;
+        }
+        .input-area {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 8px;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 0.95em;
+            outline: none;
+        }
+        .input-area input:focus {
+            border-color: #667eea;
+        }
+        .input-area button {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 0.95em;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .input-area button:active {
+            transform: scale(0.95);
+        }
+        .quick-actions {
+            padding: 8px 15px 15px;
+            background: white;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .quick-actions button {
+            padding: 6px 12px;
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 0.8em;
+            transition: all 0.2s;
+        }
+        .quick-actions button:active {
+            background: #667eea;
+            color: white;
+        }
+        .status {
+            padding: 6px 15px;
+            background: #e8f5e9;
+            font-size: 0.8em;
+            color: #2e7d32;
+            border-top: 1px solid #e0e0e0;
+        }
+        .loading {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .agent-message strong {
+            color: #667eea;
+        }
+        .message-content {
+            white-space: pre-wrap;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Assistant Maketou</h1>
+            <p>Ton agent IA pour vendre tes produits</p>
+        </div>
+        
+        <div class="chat" id="chat">
+            <div class="message agent-message">
+                <div class="message-content">
+👋 Bonjour ! Je suis ton assistant Maketou.
+
+<strong>Exemples :</strong>
+• Publie sur Instagram "Mon message"
+• Prospecte 5
+• Relance
+• Stats
+• Aide
+                </div>
+            </div>
+        </div>
+        
+        <div class="quick-actions">
+            <button onclick="envoyer('Publie sur Instagram Lancement de ma formation')">📸 Post</button>
+            <button onclick="envoyer('Prospecte 3')">🔍 Prosp.</button>
+            <button onclick="envoyer('Stats')">📊 Stats</button>
+            <button onclick="envoyer('Aide')">❓ Aide</button>
+        </div>
+        
+        <div class="input-area">
+            <input type="text" id="input" placeholder="Tape ta commande..." onkeypress="if(event.key==='Enter') envoyer()">
+            <button onclick="envoyer()">➤</button>
+        </div>
+        
+        <div class="status" id="status">✅ Agent prêt</div>
+    </div>
+
+    <script>
+        const agent = {
+            prospects: [],
+            posts: [],
+            historique: [],
+            
+            executer(commande) {
+                const cmd = commande.toLowerCase();
+                this.historique.push(commande);
+                
+                if (cmd.includes('publie') && cmd.includes('instagram')) {
+                    const contenu = this._extraireContenu(commande) || "Post Instagram";
+                    this.posts.push({plateforme: "Instagram", contenu: contenu});
+                    return `✅ Post Instagram publié : "${contenu}"`;
+                }
+                else if (cmd.includes('publie') && cmd.includes('tiktok')) {
+                    const contenu = this._extraireContenu(commande) || "Vidéo TikTok";
+                    this.posts.push({plateforme: "TikTok", contenu: contenu});
+                    return `✅ Vidéo TikTok publiée : "${contenu}"`;
+                }
+                else if (cmd.includes('publie') && cmd.includes('pinterest')) {
+                    const contenu = this._extraireContenu(commande) || "Pin Pinterest";
+                    this.posts.push({plateforme: "Pinterest", contenu: contenu});
+                    return `✅ Pin Pinterest publié : "${contenu}"`;
+                }
+                else if (cmd.includes('prospect')) {
+                    const nombre = this._extraireNombre(cmd) || 3;
+                    const prospectsSample = [
+                        {nom: "Aminata Diallo", pays: "Sénégal", profil: "Formatrice"},
+                        {nom: "Fatima Zahra", pays: "Maroc", profil: "Créatrice"},
+                        {nom: "Grace Okafor", pays: "Nigeria", profil: "Consultante"},
+                        {nom: "Marie-Claire Koffi", pays: "Côte d'Ivoire", profil: "Formatrice"},
+                        {nom: "Djénéba Traoré", pays: "Mali", profil: "Entrepreneure"},
+                        {nom: "Chimamanda Obi", pays: "Nigeria", profil: "Auteure"},
+                    ];
+                    const nouveaux = this._echantillonAleatoire(prospectsSample, Math.min(nombre, prospectsSample.length));
+                    this.prospects.push(...nouveaux);
+                    return `✅ ${nouveaux.length} prospects trouvés : ${nouveaux.map(p => p.nom).join(', ')}`;
+                }
+                else if (cmd.includes('relance')) {
+                    if (this.prospects.length === 0) {
+                        return "❌ Aucun prospect à relancer. Fais d'abord une prospection.";
+                    }
+                    const cibles = this._echantillonAleatoire(this.prospects, Math.min(3, this.prospects.length));
+                    return `✅ ${cibles.length} prospects relancés : ${cibles.map(p => p.nom).join(', ')}`;
+                }
+                else if (cmd.includes('stats') || cmd.includes('statistiques')) {
+                    return this._afficherStats();
+                }
+                else if (cmd.includes('aide') || cmd.includes('help')) {
+                    return this._afficherAide();
+                }
+                else {
+                    return `❌ Je n'ai pas compris. Tape "aide" pour voir les commandes.`;
+                }
+            },
+            
+            _extraireContenu(texte) {
+                const match = texte.match(/["']([^"']*)["']/);
+                return match ? match[1] : null;
+            },
+            
+            _extraireNombre(texte) {
+                const match = texte.match(/(\d+)/);
+                return match ? parseInt(match[1]) : null;
+            },
+            
+            _echantillonAleatoire(arr, n) {
+                const shuffled = [...arr];
+                for (let i = shuffled.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                }
+                return shuffled.slice(0, n);
+            },
+            
+            _afficherStats() {
+                return `📊 **STATISTIQUES**
+━━━━━━━━━━━━━━━━━━━
+📸 Posts publiés : ${this.posts.length}
+🔍 Prospects : ${this.prospects.length}
+📝 Actions : ${this.historique.length}
+━━━━━━━━━━━━━━━━━━━`;
+            },
+            
+            _afficherAide() {
+                return `📚 **COMMANDES**
+━━━━━━━━━━━━━━━━━━━
+📸 **PUBLIER**
+• Publie sur Instagram "ton message"
+• Publie sur TikTok "ton message"
+• Publie sur Pinterest "ton message"
+
+🔍 **PROSPECTION**
+• Prospecte 5
+• Relance
+
+📊 **AUTRES**
+• Stats
+• Aide
+━━━━━━━━━━━━━━━━━━━`;
+            }
+        };
+
+        async function envoyer(texte) {
+            const input = document.getElementById('input');
+            const chat = document.getElementById('chat');
+            const status = document.getElementById('status');
+            
+            const message = texte || input.value;
+            if (!message.trim()) return;
+            
+            chat.innerHTML += `<div class="message user-message"><div class="message-content">${message}</div></div>`;
+            chat.scrollTop = chat.scrollHeight;
+            input.value = '';
+            status.innerHTML = '⏳ L\'agent réfléchit...';
+            
+            await new Promise(resolve => setTimeout(resolve, 500 + Math.random() * 500));
+            
+            const reponse = agent.executer(message);
+            
+            chat.innerHTML += `<div class="message agent-message"><div class="message-content">${reponse}</div></div>`;
+            chat.scrollTop = chat.scrollHeight;
+            status.innerHTML = '✅ Agent prêt';
+        }
+    </script>
+</body>
+</html>
